@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Portal Browser</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+    --bg:       #0d0d10;
+    --surface:  #15151a;
+    --border:   #252530;
+    --accent:   #7c5cfc;
+    --green:    #2dd4a0;
+    --text:     #f0f0f5;
+    --muted:    #6b6b80;
+    --danger:   #f04060;
+    --tab-bg:   #111118;
+    --tab-h:    36px;
+    --nav-h:    48px;
+    --status-h: 22px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* ===== TAB BAR ===== */
+#tabBar {
+    height: var(--tab-h);
+    background: var(--bg);
+    display: flex;
+    align-items: flex-end;
+    padding: 0 6px 0 6px;
+    gap: 2px;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    overflow-y: visible;
+    scrollbar-width: none;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 10;
+}
+#tabBar::-webkit-scrollbar { display: none; }
+
+.tab {
+    height: 28px;
+    min-width: 130px;
+    max-width: 200px;
+    background: var(--tab-bg);
+    border: 1px solid var(--border);
+    border-bottom: none;
+    border-radius: 6px 6px 0 0;
+    display: flex;
+    align-items: center;
+    padding: 0 8px;
+    gap: 6px;
+    cursor: pointer;
+    font-size: 11.5px;
+    font-family: 'DM Mono', monospace;
+    color: var(--muted);
+    flex-shrink: 0;
+    transition: background 0.12s, color 0.12s;
+    user-select: none;
+    position: relative;
+}
+.tab:hover { background: #1a1a22; color: var(--text); }
+.tab.active {
+    background: var(--surface);
+    color: var(--text);
+    border-color: var(--border);
+    border-bottom-color: var(--surface);
+    margin-bottom: -1px;
+    height: 30px;
+}
+.tab-icon {
+    width: 13px; height: 13px;
+    border-radius: 2px;
+    flex-shrink: 0;
+    object-fit: contain;
+}
+.tab-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+    animation: blink 0.9s ease-in-out infinite;
+}
+@keyframes blink {
+0%,100%{opacity:1}
+50%{opacity:0.2}
+}
+
+.tab-title {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.tab-x {
+    width: 15px; height: 15px;
+    background: transparent;
+    border: none;
+    border-radius: 50%;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 13px;
+    line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: background 0.1s, color 0.1s;
+    padding: 0;
+}
+.tab-x:hover { background: var(--danger); color: #fff; }
+
+/* New Tab button — sits right after the last tab */
+#newTabBtn {
+    height: 26px; width: 26px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 17px;
+    font-weight: 300;
+    line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    align-self: flex-end;
+    margin-bottom: 3px;
+    transition: all 0.12s;
+}
+#newTabBtn:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* ===== NAV BAR ===== */
+#navBar {
+    height: var(--nav-h);
+    background: var(--surface);
+    display: flex;
+    align-items: center;
+    padding: 0 10px;
+    gap: 6px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+}
+
+.nbtn {
+    width: 28px; height: 28px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 14px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: background 0.12s, color 0.12s;
+}
+.nbtn:hover:not(:disabled) { background: var(--border); color: var(--text); }
+.nbtn:disabled { opacity: 0.3; cursor: default; }
+
+/* URL bar */
+#urlWrap {
+    flex: 1;
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+#urlPre {
+    position: absolute;
+    left: 10px;
+    font-size: 13px;
+    pointer-events: none;
+    z-index: 1;
+    transition: color 0.2s;
+    color: var(--muted);
+}
+#urlInput {
+    width: 100%;
+    height: 32px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    padding: 0 34px 0 30px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+#urlInput:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(124,92,252,0.18);
+}
+#urlInput::selection { background: var(--accent); color: #fff; }
+#urlClear {
+    position: absolute;
+    right: 8px;
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 15px;
+    display: none;
+    transition: color 0.12s;
+}
+#urlClear:hover { color: var(--text); }
+
+/* ===== CONTENT ===== */
+#content {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    background: #fff;
+}
+
+iframe.pane {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: none;
+    display: none;
+}
+iframe.pane.active { display: block; }
+
+/* New Tab Page */
+#ntp {
+    position: absolute;
+    inset: 0;
+    background: var(--bg);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+}
+#ntp.active { display: flex; }
+
+.logo {
+    font-size: 44px;
+    font-weight: 700;
+    letter-spacing: -2px;
+    background: linear-gradient(135deg, var(--accent), var(--green));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+.tagline {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+}
+.ntpSearch {
+    width: 520px;
+    max-width: 90vw;
+    height: 46px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    padding: 0 20px;
+    outline: none;
+    text-align: center;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+.ntpSearch:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(124,92,252,0.15);
+}
+.ntpSearch::placeholder { color: var(--muted); }
+.shortcuts {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 560px;
+}
+.sc {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 14px;
+    font-size: 12px;
+    font-family: 'DM Mono', monospace;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.12s;
+}
+.sc:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* ===== STATUS BAR ===== */
+#statusBar {
+    height: var(--status-h);
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    gap: 8px;
+    flex-shrink: 0;
+}
+#sDot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    flex-shrink: 0;
+    transition: background 0.3s;
+}
+#sDot.loading { background: #f4a261; animation: blink 1s infinite; }
+#sDot.error   { background: var(--danger); animation: none; }
+#sTxt {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+#tabCnt {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+}
+</style>
+</head>
+<body>
+
+<div id="tabBar">
+    <!-- tabs added by JS -->
+    <button id="newTabBtn" title="New tab (Ctrl+T)">+</button>
+</div>
+
+<div id="navBar">
+    <button class="nbtn" id="bBack"   title="Back (Alt+←)" disabled>&#8592;</button>
+    <button class="nbtn" id="bFwd"    title="Forward (Alt+→)" disabled>&#8594;</button>
+    <button class="nbtn" id="bReload" title="Reload (Ctrl+R)">&#8635;</button>
+    <button class="nbtn" id="bHome"   title="New Tab">&#8962;</button>
+    <div id="urlWrap">
+        <span id="urlPre">🔍</span>
+        <input id="urlInput" type="text" placeholder="Search or type a URL..." autocomplete="off" spellcheck="false">
+        <button id="urlClear">×</button>
+    </div>
+</div>
+
+<div id="content">
+    <div id="ntp">
+        <div class="logo">⬡ Portal</div>
+        <div class="tagline">private · isolated · yours</div>
+        <input class="ntpSearch" id="ntpInput" placeholder="Search or type a URL and press Enter…">
+        <div class="shortcuts">
+            <div class="sc" data-url="https://poki.com">🎮 Poki</div>
+            <div class="sc" data-url="https://google.com">🔍 Google</div>
+            <div class="sc" data-url="https://youtube.com">▶ YouTube</div>
+            <div class="sc" data-url="https://github.com">🐙 GitHub</div>
+            <div class="sc" data-url="https://reddit.com">👾 Reddit</div>
+            <div class="sc" data-url="https://twitter.com">𝕏 Twitter</div>
+        </div>
+    </div>
+    <!-- iframes injected by JS -->
+</div>
+
+<div id="statusBar">
+    <div id="sDot"></div>
+    <div id="sTxt">Ready</div>
+    <div id="tabCnt">1 tab</div>
+</div>
+
+<script src="browser.js"></script>
+</body>
+</html>

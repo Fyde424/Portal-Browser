@@ -1,0 +1,47 @@
+[
+  {
+    "id": 1,
+    "priority": 10,
+    "action": {
+      "type": "modifyHeaders",
+      "responseHeaders": [
+        { "header": "x-frame-options", "operation": "remove" },
+        { "header": "content-security-policy", "operation": "remove" },
+        { "header": "content-security-policy-report-only", "operation": "remove" },
+        { "header": "cross-origin-opener-policy", "operation": "remove" },
+        { "header": "cross-origin-embedder-policy", "operation": "remove" },
+        { "header": "cross-origin-resource-policy", "operation": "remove" },
+        { "header": "access-control-allow-credentials", "operation": "remove" }
+      ]
+    },
+    "condition": {
+      "urlFilter": "*",
+      "resourceTypes": [
+        "main_frame", "sub_frame", "xmlhttprequest",
+        "script", "stylesheet", "image", "font",
+        "media", "websocket", "other"
+      ]
+    }
+  },
+  {
+    "id": 2,
+    "priority": 9,
+    "action": {
+      "type": "modifyHeaders",
+      "responseHeaders": [
+        { "header": "access-control-allow-origin", "operation": "set", "value": "*" },
+        { "header": "access-control-allow-methods", "operation": "set", "value": "GET, POST, PUT, DELETE, OPTIONS, PATCH" },
+        { "header": "access-control-allow-headers", "operation": "set", "value": "*" },
+        { "header": "access-control-expose-headers", "operation": "set", "value": "*" }
+      ]
+    },
+    "condition": {
+      "urlFilter": "*",
+      "resourceTypes": [
+        "main_frame", "sub_frame", "xmlhttprequest",
+        "script", "stylesheet", "image", "font",
+        "media", "websocket", "other"
+      ]
+    }
+  }
+]
